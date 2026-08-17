@@ -173,11 +173,12 @@ func (s *Store) Alarms() []domain.Alarm {
 }
 
 func (s *Store) OpenAlarmsForCargo(cargoID string) []domain.Alarm {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.mu.RLock()
+	defer s.mu.RUnlock()
 	var out []domain.Alarm
-	// reuse the shared listing helper so the ordering rules stay in one place
-	for _, a := range s.Alarms() {
+	// read the map directly: calling an exported accessor here would re-enter the
+	// lock, which sync.RWMutex does not allow.
+	for _, a := range s.alarms {
 		if a.CargoID == cargoID && (a.Status == domain.AlarmStatusOpen || a.Status == domain.AlarmStatusEscalated) {
 			out = append(out, a)
 		}
